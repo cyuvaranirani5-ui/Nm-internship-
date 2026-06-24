@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recipe Search with Ingredient Filter</title>
+  <style>
+    /* Global Styles & Variables */
+    :root {
+      --primary-color: #ff6b6b;
+      --primary-hover: #fa5252;
+      --background-color: #f8f9fa;
+      --card-background: #ffffff;
+      --text-color: #2b2b2b;
+      --text-muted: #6c757d;
+      --border-radius: 12px;
+      --shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1);
+      --transition: all 0.3s ease;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--background-color);
+      color: var(--text-color);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* Header & Search Layout */
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      color: #1a1a1a;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      max-width: 600px;
+      margin: 0 auto 2rem auto;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 0.8rem 1.2rem;
+      border: 2px solid #e0e0e0;
+      border-radius: var(--border-radius);
+      font-size: 1rem;
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .search-box input:focus {
+      border-color: var(--primary-color);
+    }
+
+    .search-box button {
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 0.8rem 1.8rem;
+      border-radius: var(--border-radius);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .search-box button:hover {
+      background-color: var(--primary-hover);
+    }
+
+    /* Recipe Grid */
+    .recipe-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 2rem;
+    }
+
+    .recipe-card {
+      background: var(--card-background);
+      border-radius: var(--border-radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .recipe-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .recipe-img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+    }
+
+    .recipe-content {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+    }
+
+    .recipe-title {
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
+      color: #1a1a1a;
+    }
+
+    .view-btn {
+      margin-top: auto;
+      background: none;
+      border: 2px solid var(--primary-color);
+      color: var(--primary-color);
+      padding: 0.6rem;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      font-weight: 600;
+      text-align: center;
+      transition: var(--transition);
+    }
+
+    .view-btn:hover {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    /* Status Messages (Conditional Rendering States) */
+    .message-box {
+      text-align: center;
+      padding: 3rem;
+      background: var(--card-background);
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+      grid-column: 1 / -1;
+    }
+
+    .message-box h3 {
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .loader {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid var(--primary-color);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 2rem auto;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Modal / Details Popup View */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+    }
+
+    .modal-content {
+      background: var(--card-background);
+      max-width: 700px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      border-radius: var(--border-radius);
+      position: relative;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: rgba(255, 255, 255, 0.8);
+      border: none;
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      font-size: 1.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .modal-body {
+      padding: 2rem;
+    }
+
+    .modal-img {
+      width: 100%;
+      height: 300px;
+      object-fit: cover;
+      border-radius: calc(var(--border-radius) - 4px);
+      margin-bottom: 1.5rem;
+    }
+
+    .modal-title {
+      margin-bottom: 1rem;
+      font-size: 1.8rem;
+    }
+
+    .ingredients-list {
+      margin: 1rem 0 1.5rem 1.5rem;
+    }
+
+    .instructions {
+      white-space: pre-line;
+      color: #4a4a4a;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>Pantry Chef</h1>
+      <p>Enter an ingredient you have at home to discover delicious recipes.</p>
+    </header>
+
+    <!-- Search / Filter Component -->
+    <div class="search-box">
+      <input type="text" id="ingredient-input" placeholder="e.g., chicken, tomato, apple, egg..." autocomplete="off">
+      <button id="search-btn">Search</button>
+    </div>
+
+    <!-- Main Dynamic Display Container -->
+    <main id="recipe-container" class="recipe-grid">
+      <!-- Default Initial State -->
+      <div class="message-box">
+        <h3>Ready to Cook?</h3>
+        <p>Type a primary ingredient above to look up matchable dishes.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Detail Popup Component (Modal) -->
+  <div id="recipe-modal" class="modal">
+    <div class="modal-content">
+      <button class="close-btn" id="close-modal">&times;</button>
+      <div class="modal-body" id="modal-body-content">
+        <!-- Dynamically injected recipe details go here -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Elements Selection
+    const ingredientInput = document.getElementById('ingredient-input');
+    const searchBtn = document.getElementById('search-btn');
+    const recipeContainer = document.getElementById('recipe-container');
+    const recipeModal = document.getElementById('recipe-modal');
+    const closeModal = document.getElementById('close-modal');
+    const modalBodyContent = document.getElementById('modal-body-content');
+
+    // Event Listeners
+    searchBtn.addEventListener('click', handleSearch);
+    ingredientInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') handleSearch();
+    });
+    closeModal.addEventListener('click', () => recipeModal.style.display = 'none');
+    window.addEventListener('click', (e) => {
+      if (e.target === recipeModal) recipeModal.style.display = 'none';
+    });
+
+    // Handle Search Execution
+    function handleSearch() {
+      const query = ingredientInput.value.trim();
+      if (!query) return;
+      fetchRecipesByIngredient(query);
+    }
+
+    // Feature 1: Search recipes via API & Handle Filtering
+    async function fetchRecipesByIngredient(ingredient) {
+      // Conditional Rendering: Display Loading State
+      recipeContainer.innerHTML = '<div class="loader"></div>';
+
+      try {
+        const response = await fetch(`https://themealdb.com{encodeURIComponent(ingredient)}`);
+        const data = await response.json();
+
+        // Feature 4: Conditional rendering (no results case)
+        if (!data.meals) {
+          recipeContainer.innerHTML = `
+            <div class="message-box">
+              <h3>No Recipes Found</h3>
+              <p>We couldn't find any recipes containing "${ingredient}". Try another ingredient like "chicken" or "potato".</p>
+            </div>`;
+          return;
+        }
+
+        // Render matching items
+        displayRecipes(data.meals);
+      } catch (error) {
+        recipeContainer.innerHTML = `
+          <div class="message-box">
+            <h3>Error Fetching Data</h3>
+            <p>Something went wrong. Please check your network connection and try again.</p>
+          </div>`;
+      }
+    }
+
+    // Render list of recipe cards
+    function displayRecipes(meals) {
+      recipeContainer.innerHTML = ''; // Clear prior content
+
+      meals.forEach(meal => {
+        const card = document.createElement('div');
+        card.classList.add('recipe-card');
+        
+        card.innerHTML = `
+          <img class="recipe-img" src="${meal.strMealThumb}" alt="${meal.strMeal}">
+          <div class="recipe-content">
+            <h3 class="recipe-title">${meal.strMeal}</h3>
+            <button class="view-btn" onclick="fetchRecipeDetails('${meal.idMeal}')">View Recipe</button>
+          </div>
+        `;
+        recipeContainer.appendChild(card);
+      });
+    }
+
+    // Feature 3: Display deep recipe details fetching by ID
+    async function fetchRecipeDetails(id) {
+      try {
+        const response = await fetch(`https://themealdb.com{id}`);
+        const data = await response.json();
+        const meal = data.meals[0];
+        
+        renderModalContent(meal);
+        recipeModal.style.display = 'flex';
+      } catch (error) {
+        alert('Could not load recipe details.');
+      }
+    }
+
+    // Construct Modal Content dynamically
